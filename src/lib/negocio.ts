@@ -17,7 +17,11 @@ export type Promo = {
   hasta: string | null;
   activo: boolean;
   orden: number;
+  frecuencia?: FrecuenciaPromo; // falta si no se ha ejecutado sql/012 → "dia"
+  hora_desde?: string | null; // "HH:MM" hora de Colombia; null = todo el día
+  hora_hasta?: string | null;
 };
+export type FrecuenciaPromo = "visita" | "dia" | "una_vez";
 
 export type ItemPedido = { id: string; nombre: string; precio: number; cantidad: number };
 export type EstadoPedido = "pendiente" | "confirmado" | "cancelado";
@@ -36,6 +40,13 @@ export type Pedido = {
   confirmado_por: string | null;
   pago_proveedor: string | null;
   creado_en: string;
+  // sql/015 (pueden faltar si aún no se ejecuta)
+  telefono?: string | null;
+  acepta_promos?: boolean;
+  origen?: "web" | "ia" | "asesor";
+  metodo_pago?: string | null;
+  comprobante?: boolean;
+  conversacion_url?: string | null;
 };
 
 // ── Lectura pública (con respaldo de la última carga buena) ─────────────────
@@ -73,6 +84,16 @@ export function promoVigente(p: Promo, base = new Date()) {
   return true;
 }
 
+// ¿Está dentro de su franja de horas? (sin franja = todo el día; admite franjas que pasan la medianoche)
+export function promoEnHorario(p: Promo, base = new Date()) {
+  if (!p.hora_desde || !p.hora_hasta) return true;
+  const m = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+  const ahora = ahoraColombia(base).minutos;
+  const d = m(p.hora_desde);
+  const h = m(p.hora_hasta);
+  return d <= h ? ahora >= d && ahora < h : ahora >= d || ahora < h;
+}
+
 // ── Pedidos ─────────────────────────────────────────────────────────────────
 
 export type DatosPedido = {
@@ -82,6 +103,7 @@ export type DatosPedido = {
   items: { id: string; cantidad: number }[];
   barrio_id: string | null;
   barrio_texto: string | null;
+  acepta_promos?: boolean;
 };
 
 // Registra el pedido; si falla o tarda, el pedido igual sale por WhatsApp (sin código)
@@ -106,6 +128,24 @@ export async function listarPedidosAdmin(clave: string, dias: number): Promise<R
   return data as RespuestaPedidos;
 }
 
+export async function listarPedidosRango(clave: string, desde: string, hasta: string): Promise<RespuestaPedidos> {
+  const { data, error } = await supabase.rpc("admin_listar_pedidos_rango", { p_clave: clave, p_desde: desde, p_hasta: hasta });
+  if (error) return { ok: false, error: traducir(error.message, "011_pedidos_borrar_y_fechas") };
+  return data as RespuestaPedidos;
+}
+
+export async function listarPedidosRangoSede(sedeId: number, clave: string, desde: string, hasta: string): Promise<RespuestaPedidos> {
+  const { data, error } = await supabase.rpc("sede_listar_pedidos_rango", { p_sede: sedeId, p_clave: clave, p_desde: desde, p_hasta: hasta });
+  if (error) return { ok: false, error: traducir(error.message, "014_pedidos_fechas_sede") };
+  return data as RespuestaPedidos;
+}
+
+export async function borrarPedido(clave: string, id: number): Promise<{ ok: boolean; error?: string }> {
+  const { data, error } = await supabase.rpc("admin_borrar_pedido", { p_clave: clave, p_id: id });
+  if (error) return { ok: false, error: traducir(error.message, "011_pedidos_borrar_y_fechas") };
+  return data as { ok: boolean; error?: string };
+}
+
 export async function listarPedidosSede(sedeId: number, clave: string, dias: number): Promise<RespuestaPedidos> {
   const { data, error } = await supabase.rpc("sede_listar_pedidos", { p_sede: sedeId, p_clave: clave, p_dias: dias });
   if (error) return { ok: false, error: traducir(error.message) };
@@ -125,8 +165,8 @@ export async function cambiarEstadoPedido(
   return data as { ok: boolean; error?: string };
 }
 
-function traducir(msg: string) {
-  return /does not exist|could not find/i.test(msg) ? "Falta ejecutar sql/009_pedidos_promos_domicilios.sql en Supabase" : msg;
+function traducir(msg: string, archivo = "009_pedidos_promos_domicilios") {
+  return /does not exist|could not find/i.test(msg) ? `Falta ejecutar sql/${archivo}.sql en Supabase` : msg;
 }
 
 // ── Panel del dueño ─────────────────────────────────────────────────────────
@@ -143,3 +183,52 @@ export const borrarBarrio = (clave: string, id: string) => rpcAdmin("admin_borra
 export const listarPromosAdmin = (clave: string) => rpcAdmin<{ promos?: Promo[] }>("admin_listar_promos", { p_clave: clave });
 export const guardarPromo = (clave: string, p: Promo) => rpcAdmin("admin_guardar_promo", { p_clave: clave, p });
 export const borrarPromo = (clave: string, id: string) => rpcAdmin("admin_borrar_promo", { p_clave: clave, p_id: id });
+
+// ── Clientes y métricas (sql/015) ───────────────────────────────────────────
+
+export type Cliente = {
+  telefono: string;
+  nombre: string;
+  barrio: string | null;
+  sede_id: number | null;
+  compras: number; // pedidos confirmados
+  pedidos: number;
+  gastado: number;
+  primero: string;
+  ultimo: string;
+  acepta_promos: boolean;
+  via_ia: boolean;
+  favorito: string | null;
+};
+
+export type Metricas = {
+  paso: "day" | "week" | "month";
+  dias: number;
+  resumen: {
+    ventas: number; confirmados: number; pedidos: number; cancelados: number;
+    ventas_ant: number; confirmados_ant: number; pedidos_ant: number;
+    ventas_ia: number; confirmados_ia: number; ia_por_revisar: number;
+  };
+  serie: { fecha: string; ventas: number; pedidos: number }[];
+  calor: { dia: number; hora: number; pedidos: number }[];
+  productos: { nombre: string; cantidad: number; ventas: number }[];
+  productos_menos: { nombre: string; cantidad: number }[];
+  barrios: { barrio: string; pedidos: number; ventas: number }[];
+  sedes: { sede_id: number; pedidos: number; ventas: number }[];
+  clientes: { total: number; nuevos: number } | null;
+  recompra: { base: number; volvieron: number } | null;
+};
+
+const FALTA_015 = "015_clientes_metricas";
+async function rpcNegocio<T>(nombre: string, args: Record<string, unknown>): Promise<{ ok: boolean; error?: string } & Partial<T>> {
+  const { data, error } = await supabase.rpc(nombre, args);
+  if (error) return { ok: false, error: traducir(error.message, FALTA_015) } as { ok: boolean; error?: string } & Partial<T>;
+  return data as { ok: boolean; error?: string } & Partial<T>;
+}
+export const listarClientes = (clave: string) => rpcNegocio<{ clientes: Cliente[] }>("admin_clientes", { p_clave: clave });
+export const pedidosDeCliente = (clave: string, telefono: string) =>
+  rpcNegocio<{ pedidos: Pedido[] }>("admin_cliente", { p_clave: clave, p_telefono: telefono });
+export const borrarCliente = (clave: string, telefono: string) =>
+  rpcNegocio<{ pedidos: number }>("admin_borrar_cliente", { p_clave: clave, p_telefono: telefono });
+export const leerMetricas = (clave: string, desde: string, hasta: string, sede: number | null) =>
+  rpcNegocio<Metricas>("admin_metricas", { p_clave: clave, p_desde: desde, p_hasta: hasta, p_sede: sede });
