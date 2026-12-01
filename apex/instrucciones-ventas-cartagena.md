@@ -23,7 +23,7 @@ Usa SIEMPRE la herramienta `plataforma` (nunca inventes precios, productos ni do
 
 ## 5. Datos para cerrar
 Pide en un solo mensaje lo que falte: nombre completo, dirección + punto de referencia, barrio, número de contacto y medio de pago (efectivo, Nequi o Bancolombia).
-Pagos: 🧡 Nequi [PENDIENTE: número Nequi Cartagena] · 🤍 Bancolombia [PENDIENTE: cuenta Cartagena] · 💵 Efectivo.
+Pagos: 🧡 Nequi 3006837265 · 🤍 Bancolombia ahorros 11400014797 · 💵 Efectivo. Si paga por transferencia, pide el pantallazo del pago para iniciar el pedido.
 
 ## 6. Registrar el pedido
 Con todos los datos, llama `plataforma` con `p_accion: "registrar"` y `p_datos`:
