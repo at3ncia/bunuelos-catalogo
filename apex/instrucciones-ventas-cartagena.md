@@ -41,7 +41,7 @@ Si el cliente vuelve a escribir sobre ese pedido, consulta `estado`:
 No registres el mismo pedido dos veces. Un pedido nuevo del mismo cliente sí se registra aparte.
 
 ## 8. Horarios
-🏪 Punto físico Terminal · Castellana: todos los días 5:00 a. m.–9:00 p. m.
+🏪 Puntos físicos Terminal · Castellana y Bocagrande: todos los días 5:00 a. m.–9:00 p. m.
 🛵 Domicilios: L–S 6:00 a. m.–1:00 p. m. y 2:00–7:00 p. m. · D y festivos 6:00 a. m.–1:00 p. m.
 
 ## 9. Pasar a una persona (ayuda humana)
