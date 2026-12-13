@@ -2,13 +2,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { listarSedes, disponibilidadSede, SEDES_RESPALDO, nombreCorto, etiquetaSede, esPorCiudad, listarPuntos, PUNTOS_RESPALDO, type Sede, type PuntoPedido } from "@/lib/sedes";
 import { MapPin, ChevronDown, Instagram, X, Search } from "lucide-react";
-import { fechaColombia, listarBarrios, listarPromos, promoVigente, registrarPedido, type Barrio, type Promo } from "@/lib/negocio";
+import { fechaColombia, listarBarrios, listarPromos, promoEnHorario, promoVigente, registrarPedido, type Barrio, type Promo } from "@/lib/negocio";
 import { useAppState } from "@/lib/app-store";
 import { useCart, formatCOP } from "@/lib/cart";
 import type { Product } from "@/lib/storage";
 import { LOGO_URL, LOGO_OSCURO_URL, MASCOTA_URL, AZUL_MARCA, FONDO_MANCHAS } from "@/lib/brand";
 import { FotoProducto, colorCategoria, textoSobre } from "@/components/foto-producto";
-import { estadoDomicilios, etiquetaDias, etiquetaFranjas, mensajePedido, visibleHoy, type CampoPedido } from "@/lib/ajustes";
+import { estadoDomicilios, etiquetaDias, etiquetaFranjas, mensajePedido, visibleHoy, type CampoPedido, type FormatoMensaje } from "@/lib/ajustes";
 import { Clock, RefreshCw } from "lucide-react";
 import {
   Dialog,
@@ -87,7 +87,16 @@ function CatalogPage() {
       return {};
     }
   });
+  // Promos ya vistas en esta visita (para las de frecuencia "cada vez que entran")
+  const [vistasVisita, setVistasVisita] = useState<string[]>([]);
+  const yaVista = (p: Promo, base: Date) => {
+    if (vistasVisita.includes(p.id)) return true;
+    if (p.frecuencia === "visita") return false;
+    if (p.frecuencia === "una_vez") return !!promosVistas[p.id];
+    return promosVistas[p.id] === fechaColombia(base);
+  };
   const marcarPromoVista = (id: string) => {
+    setVistasVisita((l) => [...l, id]);
     const v = { ...promosVistas, [id]: fechaColombia() };
     setPromosVistas(v);
     try {
@@ -385,10 +394,10 @@ function CatalogPage() {
         />
       )}
 
-      {/* Pop-up de promoción (programado desde /admin → Promos); una vez al día por promo */}
+      {/* Pop-up de promoción (programado desde /admin → Promos); con la frecuencia y horario de cada promo */}
       {(() => {
         if (!sedeId || selectorAbierto || faltaPunto || checkoutOpen || cartOpen || selected) return null;
-        const promo = promos.find((p) => promoVigente(p, ahora) && promosVistas[p.id] !== fechaColombia(ahora));
+        const promo = promos.find((p) => promoVigente(p, ahora) && promoEnHorario(p, ahora) && !yaVista(p, ahora));
         if (!promo) return null;
         const producto = state.productos.find(
           (x) => x.id === promo.producto_id && x.disponible && (dispSede[x.id] ?? true) && visibleHoy(x.dias, ahora),
@@ -439,6 +448,7 @@ function CatalogPage() {
         lugar={lugarPedido}
         campos={ajustes.campos_pedido}
         saludo={ajustes.saludo_pedido}
+        formato={ajustes}
         barrios={barrios.filter((b) => b.sede_id === sedeId)}
         sedeId={sedeId}
         puntoId={puntoActual?.id ?? null}
@@ -712,6 +722,7 @@ function CheckoutModal({
   lugar,
   campos,
   saludo,
+  formato,
   barrios,
   sedeId,
   puntoId,
@@ -725,6 +736,7 @@ function CheckoutModal({
   lugar: string;
   campos: CampoPedido[];
   saludo: string;
+  formato: FormatoMensaje;
   barrios: Barrio[];
   sedeId: number | null;
   puntoId: string | null;
@@ -750,6 +762,8 @@ function CheckoutModal({
   };
   const [valores, setValores] = useState<Record<string, string>>(conGuardados);
   const [hayGuardados, setHayGuardados] = useState(() => !!leerLocal(DATOS_CLIENTE));
+  // Autorización de promociones (Ley 1581): opcional, sin marcar por defecto; se recuerda en este celular
+  const [aceptaPromos, setAceptaPromos] = useState(() => leerLocal<boolean>(ACEPTA_PROMOS) === true);
   // Si cambian los campos (se recargó el menú), se completan los que falten
   useEffect(() => {
     setValores((v) => ({ ...iniciales(), ...v }));
@@ -791,6 +805,7 @@ function CheckoutModal({
       items: items.map((i) => ({ id: i.product.id, cantidad: i.cantidad })),
       barrio_id: barrio?.id ?? null,
       barrio_texto: barrio ? null : textoOtro.trim() || null,
+      acepta_promos: aceptaPromos,
     });
     const detalle = items
       .map((i) => `   - ${i.cantidad}x ${i.product.nombre} (${formatCOP(i.product.precio * i.cantidad)})`)
@@ -798,10 +813,11 @@ function CheckoutModal({
     const msg = mensajePedido(saludo, campos, legibles, detalle, formatCOP(total), {
       codigo: registro?.codigo,
       domicilio: campoBarrio && hayBarrio ? "por confirmar" : undefined,
-    });
+    }, formato);
     const url = `https://wa.me/${whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(msg)}`;
     // Recordar para el próximo pedido (solo en este celular)
     guardarLocal(DATOS_CLIENTE, valores);
+    guardarLocal(ACEPTA_PROMOS, aceptaPromos);
     guardarLocal(ULTIMO_PEDIDO, { items: items.map((i) => ({ id: i.product.id, cantidad: i.cantidad })), fecha: Date.now() });
     setHayGuardados(true);
     if (ventana) ventana.location.href = url;
@@ -921,6 +937,21 @@ function CheckoutModal({
               </div>
             </dl>
           )}
+          <label className="flex items-start gap-3 rounded-xl border border-border p-3 text-sm cursor-pointer">
+            <input
+              type="checkbox"
+              checked={aceptaPromos}
+              onChange={(e) => setAceptaPromos(e.target.checked)}
+              className="mt-0.5 h-5 w-5 shrink-0 accent-[#0E47D6]"
+            />
+            <span className="text-muted-foreground">
+              Quiero recibir promociones por WhatsApp y acepto la{" "}
+              <a href="/politica-de-privacidad-y-uso-de-datos" target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline">
+                política de datos
+              </a>
+              . <span className="opacity-80">(Opcional: tu pedido sale igual.)</span>
+            </span>
+          </label>
           <Button
             onClick={enviar}
             disabled={faltan.length > 0 || enviando}
@@ -1266,6 +1297,7 @@ function BuscadorBarrio({
 
 // ── Recordar datos en este celular (nunca se envían a otro lado) ──
 const DATOS_CLIENTE = "datosCliente_v1";
+const ACEPTA_PROMOS = "aceptaPromos_v1";
 const ULTIMO_PEDIDO = "ultimoPedido_v1";
 function leerLocal<T>(clave: string): T | null {
   try {

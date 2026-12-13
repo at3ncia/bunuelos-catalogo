@@ -13,19 +13,26 @@ Guía para el día a día. Casi todo se cambia desde la web, sin tocar código n
 
 ## Qué se cambia desde `/admin` (sin pedir cambios de código)
 
-- **Pedidos:** cada pedido enviado desde el catálogo queda registrado con su código (ej. `CAR-04821`, también va en el mensaje de WhatsApp), todos los datos del formulario, barrio y domicilio. Se confirman o cancelan a mano aquí o en `/sede`. Resumen de ventas confirmadas de hoy, 7 y 30 días.
-- **Promos:** ventanas emergentes verticales 3:4 (ideal 1080 × 1440) al abrir el menú. Imagen, producto que lleva (el botón lo agrega al pedido), días de la semana y fechas desde/hasta. Cada cliente la ve una vez al día.
+- **Resumen:** ventas confirmadas, pedidos, ticket promedio, tasa de confirmación, clientes que vuelven y ventas de la IA, siempre comparados con el periodo anterior. Gráficas de ventas (por día, semana o mes según el periodo), días y horas con más pedidos, más y menos vendidos, barrios y ventas por sede. Periodos: hoy, 7 y 30 días, este mes, mes pasado, años y fechas propias; por sede.
+- **Clientes:** un cliente = un teléfono. Buscador y fichas (Dormidos, Frecuentes, Nuevos, Top, solo los que aceptaron promociones). Ficha con historial, favorito, cada cuánto pide y botón de WhatsApp con mensaje listo (gratis, sin APIs). **Borrar datos del cliente** cuando lo pida (Ley 1581): se borran sus datos y las ventas quedan sin ellos.
+- **Autorización de promociones:** casilla opcional en el formulario del pedido (sin marcar por defecto). Solo a quienes la marcan se les debe escribir con promociones.
+- **Ventas de la IA:** en Pedidos (admin y sedes) llevan el distintivo azul **🤖 IA**; las pendientes piden revisar que llegó el pago.
+
+- **Pedidos:** cada pedido enviado desde el catálogo queda registrado con su código (ej. `CAR-04821`, también va en el mensaje de WhatsApp), todos los datos del formulario, barrio y domicilio. Se confirman o cancelan a mano aquí o en `/sede`. Resumen de ventas confirmadas de hoy, 7 y 30 días, o **Fechas** (este mes, mes pasado, este año, año pasado o un rango propio). El dueño puede **borrar** un pedido para siempre (pide confirmación). Los pedidos que siguen **pendientes después de 30 días se borran solos**.
+- **Promos:** ventanas emergentes verticales 3:4 (ideal 1080 × 1440) al abrir el menú. Imagen, producto que lleva (el botón lo agrega al pedido), días de la semana y fechas desde/hasta. Se elige **con qué frecuencia** sale (cada vez que entran, una vez al día o una sola vez por cliente) y **en qué momento** (todo el día, mañana, tarde, noche o un horario propio). Desde la lista se **pausa/activa** o se **borra** sin abrirla.
 - **Domicilios:** precio del domicilio por barrio en Cartagena y Barranquilla. Lista inicial de barrios cargada; "Precio rápido" llena todos los que no tienen precio y luego se ajustan los distintos. También se puede pegar una lista ("Manga, 5000"). Barrio sin precio = "por confirmar". **El cliente nunca ve el precio del domicilio** (para que no elija el barrio más barato): elige su barrio, el mensaje dice "Domicilio: por confirmar" y la sede ve el valor real y el total en Pedidos para responderle.
 
 - **Productos:** crear, editar precio, nombre y descripción, ocultar o borrar.
 - **Fotos:** en cada producto, "Subir foto" desde el celular (cámara o galería) o el computador. Se comprime sola (~100-200 KB).
 - **Promos por día:** en un producto, activa "Solo ciertos días" (por ejemplo, el Martes 2x1). Aparece solo esos días.
-- **Categorías:** nombre, orden y color. El texto encima del color se ajusta solo para que se lea.
-- **Links:** la página `/links` completa: texto bajo el logo, botón dorado del menú (texto y mostrar/ocultar), botones extra (Maps, TikTok, apps de domicilio…) y los puntos de WhatsApp (número, mensaje inicial, texto del botón).
+- **Categorías:** nombre, orden (arrastrando desde los 6 puntos o con las flechas) y color. Botón **Productos** para pasar varios productos a la categoría de una vez (buscador y filtro). El texto encima del color se ajusta solo para que se lea.
+- **Links:** editor con **vista previa en vivo** (al lado en PC; pestaña "Vista previa" en el celular; tocar un botón de la vista previa abre su editor). La página `/links` completa: texto bajo el logo, botón dorado del menú (texto y mostrar/ocultar), botones extra (Maps, TikTok, apps de domicilio…) y los puntos de WhatsApp (número, mensaje inicial, texto del botón).
 - **Ajustes:** título y subtítulo de la portada e Instagram.
-- **Formulario del pedido** (en Ajustes): qué datos llena el cliente, en qué orden, cuáles son obligatorios, listas de opciones (medios de pago, "¿Domicilio o recoger?") y el saludo del mensaje de WhatsApp.
+- **Ajustes** (con vista previa en vivo de la portada, el formulario y el mensaje que llega por WhatsApp): portada, **formulario del pedido** (qué datos llena el cliente, en qué orden, obligatorios, tipo de respuesta y opciones como fichas: tocar una la deja marcada por defecto, con sugerencias de medios de pago), saludo del mensaje, horario y hora de reinicio.
 - **Horario de domicilios:** días y franjas. Fuera de horario, el catálogo avisa solo cuándo abren. Los **festivos de Colombia se calculan automáticamente** (usan el horario del domingo).
-- **Reinicio diario:** la hora en que todo lo marcado como "Se acabó hoy" vuelve a estar disponible.
+- **Reinicio diario:** por defecto **automático, 1 hora antes de la primera apertura del horario** (si cambias el horario, se ajusta solo); o una hora fija. Se ve cuántos productos están agotados en cada sede y cada una tiene su botón **Reiniciar** (solo esa sede).
+- **Mensaje de WhatsApp:** saludo, línea de cierre, etiquetas en negrita y formato compacto (con vista previa del chat).
+- **Clave de la IA** (en Claves): se genera una vez y se pega en APEX. Ver `APEX.md`.
 - **Claves:** restablecer la clave de una ciudad (cuando cambia el personal) y cambiar la tuya.
 
 ## Automatizaciones que ya funcionan solas
@@ -57,6 +64,12 @@ Ejecutar en **SQL Editor → Run**, en este orden, una sola vez cada uno:
 9. `sql/008_fotos.sql` — subir fotos de productos desde el panel
 10. `sql/009_pedidos_promos_domicilios.sql` — pedidos, promos y domicilio por barrio
 11. `sql/010_ocultar_precio_domicilio.sql` — el público ya no puede leer el precio del domicilio
+12. `sql/011_pedidos_borrar_y_fechas.sql` — borrar pedidos, limpieza de pendientes de más de 30 días y filtro por fechas
+13. `sql/012_promos_frecuencia.sql` — promos: frecuencia (cada visita / una vez al día / una sola vez) y franja de horas
+14. `sql/013_reiniciar_agotados.sql` — botón "Reiniciar" de agotados por sede en Ajustes
+15. `sql/014_pedidos_fechas_sede.sql` — los encargados ven sus pedidos por fechas en `/sede` (solo lectura)
+16. `sql/015_clientes_metricas.sql` — Clientes, Resumen (métricas), autorización de promociones y base para ventas de la IA
+17. `sql/016_api_ia.sql` — API para la IA de WhatsApp (menú por punto, domicilio, registrar pedidos) y su clave en /admin → Claves
 
 Después del paso 8, define la contraseña del dueño (una sola vez; luego se cambia desde `/admin`):
 
@@ -72,3 +85,23 @@ La tabla `pedidos` ya tiene `pago_proveedor` y `pago_referencia`. Para que un pa
 1. Crear cuenta y llaves en Bold.
 2. Crear una función (Supabase Edge Function o Netlify Function) que reciba el *webhook* de Bold, verifique su firma y marque el pedido como `confirmado` con `confirmado_por = 'bold'`.
 3. Agregar el botón "Pagar con Bold" en el formulario del pedido usando el código del pedido como referencia.
+
+## Pendientes
+
+- [ ] **Una sola vez: guardar el secreto `SUPABASE_DB_URL` en GitHub** (ver "Cómo se publica"). Con eso, `sql/011`, `012` y `013` se aplican solos al fusionar a `main`. Mientras no esté, hay que pegarlos a mano en Supabase → SQL Editor, en orden.
+- [ ] **Correo de la política de datos:** definir el correo de atención al cliente (quejas y solicitudes de datos personales) y reemplazar `[CORREO DE ATENCIÓN AL CLIENTE]` en `src/routes/politica-de-privacidad-y-uso-de-datos.tsx` (aparece 3 veces).
+
+## Cómo se publica (automático)
+
+1. Cada cambio se propone en un **pull request** en GitHub. Ahí, solo, aparece un comentario con
+   **capturas** del catálogo, /links y el panel en celular (360 y 390) y PC, y la lista de scripts
+   de base de datos que se aplicarán. Los scripts de `sql/` también se prueban en una base desechable.
+   Nada de esto gasta créditos de Netlify (Netlify solo compila `main`).
+2. Al **fusionar a `main`**: Netlify publica la web y GitHub aplica en Supabase los scripts nuevos de
+   `sql/` (una sola vez cada uno; queda registro en la tabla `migraciones_aplicadas`). Si uno falla,
+   no se aplica a medias y el error queda en GitHub → Actions → "Base de datos".
+
+**Configuración, una sola vez:** en Supabase → Project Settings → Database → *Connection string*
+(URI, "Session pooler") copia la dirección con tu contraseña de la base de datos. En GitHub →
+Settings → Secrets and variables → Actions → *New repository secret*: nombre `SUPABASE_DB_URL`,
+valor esa dirección. Nunca la pegues en un chat ni en el código.
