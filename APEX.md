@@ -1,5 +1,21 @@
 # Conexión con APEX (IA de WhatsApp e Instagram)
 
+## Actualización (13 dic 2026) — hecho por Claude en APEX
+
+- Columnas (ambas organizaciones): 🙋 Ayuda humana · 💸 Venta por confirmar · 🛵 Por entregar · ♻️ Reiniciar.
+  Barranquilla: pipeline 1554 (7765, 7766, 7767, 7768). Cartagena: pipeline 1627 (8152, 8153, 8154, 8155).
+- Paso a humano de los 3 asistentes → 🙋 Ayuda humana.
+- La IA de ventas (550 y 1979) mueve sola el chat con `update_conversation`: a 💸 al registrar, a 🛵 si `estado`
+  dice confirmado (sección 11 de sus instrucciones).
+- "💸 Deal" (1073) **desactivada**: no tenía disparador, mandaba cada venta a ayuda humana quitando la IA y el
+  monto no era el real. Los deals vuelven cuando la plataforma los cree con el total real (API de APEX).
+- "♻️ Borrón y cuenta nueva": Barranquilla 1075 (disparador 2275), Cartagena 2212 (disparador 2276; Instagram
+  vuelve al asistente 1980, WhatsApp al 1979). Al entrar a ♻️: borra la memoria de la IA, cierra el chat, quita
+  la columna y devuelve la IA.
+- Reinicio automático por tiempo: APEX no tiene disparador "X horas en una columna" para chats. Lo cubre la
+  instrucción de empezar de cero en un pedido nuevo; el asesor arrastra a ♻️ cuando quiera limpiar.
+- Cartagena: Nequi 3006837265 · Bancolombia ahorros 11400014797.
+
 ## Estado (27 nov 2026)
 
 **Ya configurado en APEX (por Claude):**
