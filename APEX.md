@@ -165,3 +165,9 @@ Hasta entonces todo funciona con transferencia + pantallazo y efectivo, confirma
 - `sql/018_aviso_apex.sql`: al pasar un pedido a confirmado/cancelado, Postgres (pg_net) hace POST a `sedes.apex_webhook` con `{codigo, estado, telefono, total, sede}`. Si falla, la confirmación sigue igual.
 - Automatizaciones "🛵 Pedido confirmado o cancelado en la web": Cartagena 2217 (trigger 2279) y Barranquilla 2218 (trigger 2280), activas. Buscan el contacto por teléfono → su chat de WhatsApp → confirmado: columna 🛵 + mensaje al cliente; cancelado: 🙋 Ayuda humana, no leído, IA fuera.
 - Las URLs de webhook son secretas: solo en la base (`sedes.apex_webhook`), nunca en el repo. Para rotarlas: APEX → automatización → Start → Replace URL y volver a guardarla en la sede.
+
+## Asistentes por punto (14 dic 2026)
+- Cartagena: **1979 "Ventas Terminal y Castellana 🧡"** (punto fijo `ctg-terminal-castellana`) y **2000 "Ventas Bocagrande 🧡"** (punto fijo `ctg-bocagrande`), misma configuración. Al conectar cada número de WhatsApp en APEX, asignarle su asistente.
+- Barrio sin precio o no listado → pasa a 🙋 Ayuda humana (550, 1979, 2000). Por eso las sedes deben poner precios en /sede → Domicilios.
+- Instagram 1980: no vende; redirige a /links, atiende reacciones a historias y responde horarios, ubicaciones y WhatsApp directo.
+- Archivos: `apex/instrucciones-ventas-cartagena-terminal-castellana.md`, `apex/instrucciones-ventas-cartagena-bocagrande.md`.
