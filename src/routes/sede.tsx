@@ -30,7 +30,8 @@ import {
 } from "@/lib/sedes";
 import { LOGO_OSCURO_URL, FONDO_MANCHAS, AZUL_MARCA } from "@/lib/brand";
 import { ListaPedidos } from "@/components/lista-pedidos";
-import { cambiarEstadoPedido, listarPedidosRangoSede, listarPedidosSede } from "@/lib/negocio";
+import { cambiarEstadoPedido, guardarBarriosSede, listarBarriosSede, listarPedidosRangoSede, listarPedidosSede } from "@/lib/negocio";
+import { EditorDomicilios } from "@/components/domicilios";
 import { colorCategoria, FotoProducto } from "@/components/foto-producto";
 
 export const Route = createFileRoute("/sede")({
@@ -296,7 +297,7 @@ type Filtro = "todos" | "disponibles" | "agotados";
 type Estado = "guardando" | "ok" | "error";
 
 function Panel({ sesion, onClave }: { sesion: Sesion; onClave: (c: string) => void }) {
-  const [vista, setVista] = useState<"disponibilidad" | "pedidos">("disponibilidad");
+  const [vista, setVista] = useState<"disponibilidad" | "pedidos" | "domicilios">("disponibilidad");
   const { sede, clave } = sesion;
   const [productos, setProductos] = useState<Product[]>([]);
   const [categorias, setCategorias] = useState<Category[]>([]);
@@ -374,20 +375,26 @@ function Panel({ sesion, onClave }: { sesion: Sesion; onClave: (c: string) => vo
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-1 bg-card border border-border rounded-2xl shadow-card p-1.5">
-        {(["disponibilidad", "pedidos"] as const).map((v) => (
+      <div className="grid grid-cols-3 gap-1 bg-card border border-border rounded-2xl shadow-card p-1.5">
+        {(["disponibilidad", "pedidos", "domicilios"] as const).map((v) => (
           <button
             key={v}
             onClick={() => setVista(v)}
             aria-pressed={vista === v}
-            className={`h-11 rounded-xl font-semibold ${vista === v ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+            className={`h-11 rounded-xl px-1 text-sm sm:text-base font-semibold ${vista === v ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
           >
-            {v === "disponibilidad" ? "Disponibilidad" : "Pedidos"}
+            {v === "disponibilidad" ? "Disponible" : v === "pedidos" ? "Pedidos" : "Domicilios"}
           </button>
         ))}
       </div>
 
-      {vista === "pedidos" ? (
+      {vista === "domicilios" ? (
+        <EditorDomicilios
+          sedes={[sede]}
+          cargar={() => listarBarriosSede(sede.id, clave)}
+          guardar={(l) => guardarBarriosSede(sede.id, clave, l)}
+        />
+      ) : vista === "pedidos" ? (
         <ListaPedidos
           cargar={(dias) => listarPedidosSede(sede.id, clave, dias)}
           cambiarEstado={(id, estado) => cambiarEstadoPedido({ sede: sede.id, clave }, id, estado)}

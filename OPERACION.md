@@ -70,6 +70,7 @@ Ejecutar en **SQL Editor → Run**, en este orden, una sola vez cada uno:
 15. `sql/014_pedidos_fechas_sede.sql` — los encargados ven sus pedidos por fechas en `/sede` (solo lectura)
 16. `sql/015_clientes_metricas.sql` — Clientes, Resumen (métricas), autorización de promociones y base para ventas de la IA
 17. `sql/016_api_ia.sql` — API para la IA de WhatsApp (menú por punto, domicilio, registrar pedidos) y su clave en /admin → Claves
+18. `sql/017_cartagena_dos_sedes.sql` — Cartagena en dos sedes (Terminal y Castellana · Bocagrande), cada una con su contraseña, agotados, pedidos y barrios; las sedes cambian el precio del domicilio en /sede → Domicilios. Después: poner la contraseña de Bocagrande en /admin → Claves → Restablecer la clave de una sede
 
 Después del paso 8, define la contraseña del dueño (una sola vez; luego se cambia desde `/admin`):
 

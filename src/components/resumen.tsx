@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Bot, Loader2, RefreshCw, TrendingDown, TrendingUp } from "lucide-react";
 import { formatCOP } from "@/lib/cart";
 import { leerMetricas, type Metricas } from "@/lib/negocio";
-import type { Sede } from "@/lib/sedes";
+import { etiquetaSede, type Sede } from "@/lib/sedes";
 import { periodoInicial, SelectorPeriodo, type Periodo } from "@/components/periodo";
 
 // /admin → Resumen: pocos números que sirven para decidir, comparados con el periodo anterior,
@@ -53,14 +53,14 @@ export function Resumen({ clave, sedes }: { clave: string; sedes: Sede[] }) {
       {sedes.length > 1 && (
         <div className="flex items-center gap-2">
           <div className="flex-1 flex gap-1.5 overflow-x-auto">
-            {[{ id: null as number | null, ciudad: "Todas las sedes" }, ...sedes].map((s) => (
+            {[{ id: null as number | null, nombre: "Todas las sedes" }, ...sedes.map((x) => ({ id: x.id as number | null, nombre: etiquetaSede(x) }))].map((s) => (
               <button
                 key={s.id ?? "todas"}
                 onClick={() => setSede(s.id)}
                 aria-pressed={sede === s.id}
                 className={`h-9 shrink-0 rounded-full border-2 px-3 text-sm font-semibold whitespace-nowrap ${sede === s.id ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border"}`}
               >
-                {s.ciudad}
+                {s.nombre}
               </button>
             ))}
           </div>
@@ -142,7 +142,7 @@ export function Resumen({ clave, sedes }: { clave: string; sedes: Sede[] }) {
                   <p className="text-xs font-semibold text-muted-foreground mb-2">Ventas por sede</p>
                   <BarrasH
                     filas={m.sedes.map((s) => ({
-                      nombre: sedes.find((x) => x.id === s.sede_id)?.ciudad ?? "Sin sede",
+                      nombre: (() => { const x = sedes.find((y) => y.id === s.sede_id); return x ? etiquetaSede(x) : "Sin sede"; })(),
                       valor: s.ventas,
                       texto: `${compacto(s.ventas)} · ${s.pedidos} ped.`,
                     }))}

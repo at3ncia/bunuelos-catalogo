@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Bot, Loader2, Search, Trash2, X } from "lucide-react";
 import { formatCOP } from "@/lib/cart";
 import { borrarCliente, listarClientes, pedidosDeCliente, type Cliente, type Pedido } from "@/lib/negocio";
-import type { Sede } from "@/lib/sedes";
+import { etiquetaSede, type Sede } from "@/lib/sedes";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -217,7 +217,7 @@ function FichaCliente({
           <DialogDescription>
             {tel}
             {c.barrio ? ` · ${c.barrio}` : ""}
-            {c.sede_id ? ` · ${sedes.find((s) => s.id === c.sede_id)?.ciudad ?? ""}` : ""}
+            {c.sede_id ? ` · ${(() => { const x = sedes.find((s) => s.id === c.sede_id); return x ? etiquetaSede(x) : ""; })()}` : ""}
           </DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-2 text-sm">

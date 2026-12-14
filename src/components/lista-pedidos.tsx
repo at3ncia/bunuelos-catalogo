@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Bot, CalendarDays, Check, ChevronDown, Loader2, RefreshCw, RotateCcw, Trash2, X } from "lucide-react";
 import { formatCOP } from "@/lib/cart";
 import type { EstadoPedido, Pedido } from "@/lib/negocio";
-import type { Sede } from "@/lib/sedes";
+import { etiquetaSede, type Sede } from "@/lib/sedes";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 
 type Props = {
@@ -220,7 +220,8 @@ export function ListaPedidos({ cargar, cambiarEstado, sedes, cargarRango, borrar
             const abiertoAhora = abierto === p.id;
             const nombre = p.cliente["Nombre completo"] ?? Object.values(p.cliente)[0] ?? "Cliente";
             const telefono = Object.values(p.cliente).find((v) => /^[\d\s+()-]{7,}$/.test(v));
-            const ciudad = sedes?.find((s) => s.id === p.sede_id)?.ciudad;
+            const sedeP = sedes?.find((s) => s.id === p.sede_id);
+            const ciudad = sedeP ? etiquetaSede(sedeP) : undefined;
             const hora = new Date(p.creado_en).toLocaleString("es-CO", {
               timeZone: "America/Bogota",
               ...(dias === 1 ? { hour: "numeric", minute: "2-digit" } : dias === 0 ? { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" } : { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }),

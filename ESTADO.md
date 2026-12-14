@@ -12,7 +12,7 @@ Corte: 27 de noviembre de 2026. Para retomar en un chat nuevo, empezar leyendo e
   la web que ven los clientes (`main`) sigue igual.
 - **Web:** Netlify publica solo `main` (https://bunuelos-catalogo.netlify.app). Las ramas y los
   PR ya no compilan en Netlify, para no gastar créditos.
-- **Base de datos:** Supabase, proyecto `cbrvghvbyoicumvdvtdv`. Una sola base para las dos ciudades.
+- **Base de datos:** Supabase, proyecto `lfggygnaglenbjatkirz`. Una sola base para las dos ciudades.
 - **APEX:** organizaciones LOS BUÑUELOS CARTAGENA (954) y LOS BUÑUELOS BARRANQUILLA (922).
 
 ## 2. Lo que quedó construido (en el borrador)

@@ -58,7 +58,7 @@ export async function listarBarrios(): Promise<Barrio[]> {
   const consulta = vista.error
     ? supabase.from("barrios").select("id, sede_id, nombre").eq("activo", true).order("nombre")
     : Promise.resolve(vista);
-  const lista = await cargarConRespaldo<Barrio>("bunuelos_barrios_v2", consulta, []);
+  const lista = await cargarConRespaldo<Barrio>("bunuelos_barrios_v3", consulta, []);
   return lista
     .map((b) => ({ ...b, precio: null, activo: true }))
     .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
@@ -232,3 +232,10 @@ export const borrarCliente = (clave: string, telefono: string) =>
   rpcNegocio<{ pedidos: number }>("admin_borrar_cliente", { p_clave: clave, p_telefono: telefono });
 export const leerMetricas = (clave: string, desde: string, hasta: string, sede: number | null) =>
   rpcNegocio<Metricas>("admin_metricas", { p_clave: clave, p_desde: desde, p_hasta: hasta, p_sede: sede });
+
+// ── Domicilios desde /sede (sql/017): cada sede ve y cambia solo sus barrios ──
+
+export const listarBarriosSede = (sede: number, clave: string) =>
+  rpcAdmin<{ barrios?: Barrio[] }>("sede_listar_barrios", { p_sede: sede, p_clave: clave });
+export const guardarBarriosSede = (sede: number, clave: string, lista: Barrio[]) =>
+  rpcAdmin("sede_guardar_barrios", { p_sede: sede, p_clave: clave, lista });
