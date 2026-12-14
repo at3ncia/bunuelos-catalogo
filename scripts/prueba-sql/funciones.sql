@@ -117,3 +117,25 @@ begin
   assert not (ia('menu', 'pt1')->>'ok')::boolean, 'clave mala en encabezado debe fallar';
   raise notice '✓ Funciones 011–016 OK';
 end $$;
+
+-- 017: Cartagena en dos sedes, barrios por sede y precios desde /sede
+do $$
+declare t int; b int; r json; otro text;
+begin
+  select id into t from sedes where nombre = 'Cartagena · Terminal y Castellana';
+  select id into b from sedes where nombre = 'Cartagena · Bocagrande' and activa;
+  assert t is not null and b is not null, '017: deben existir las dos sedes de Cartagena';
+  assert (select count(*) from barrios where sede_id = b) >= 100, '017: barrios de Bocagrande';
+  assert (select count(*) from barrios where sede_id = t) >= 100, '017: barrios de Terminal';
+  update sedes set clave_hash = crypt('Prueba123', gen_salt('bf')) where id = b;
+  assert not (sede_listar_barrios(b, 'mala')->>'ok')::boolean, '017: clave mala';
+  r := sede_guardar_barrios(b, 'Prueba123', '[{"id":"boc-manga","nombre":"Manga","precio":7000,"activo":true},{"id":"boc-barrio-nuevo","nombre":"Barrio Nuevo","precio":5000,"activo":true}]');
+  assert (r->>'ok')::boolean, '017: guardar ' || r::text;
+  assert (select precio from barrios where id = 'boc-manga') = 7000, '017: precio Bocagrande';
+  assert exists (select 1 from barrios where id = 'boc-barrio-nuevo' and sede_id = b), '017: barrio nuevo';
+  -- No puede tocar barrios de otra sede
+  select id into otro from barrios where sede_id = t limit 1;
+  perform sede_guardar_barrios(b, 'Prueba123', json_build_array(json_build_object('id', otro, 'nombre', 'X', 'precio', 1))::jsonb);
+  assert (select sede_id = t and nombre <> 'X' from barrios where id = otro), '017: no debe tocar otra sede';
+  raise notice '✓ 017 OK';
+end $$;

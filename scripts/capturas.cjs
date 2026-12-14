@@ -29,7 +29,7 @@ const ajustes = {
 };
 const puntos = [
   { id: "ctg-terminal-castellana", sede_id: 1, nombre: "Terminal · Castellana", detalle: "Terminal de transporte", whatsapp: "573013416503", orden: 0, activo: true, mensaje: "Hola!", etiqueta_enlace: "Terminal - Castellana", en_enlaces: true },
-  { id: "ctg-bocagrande", sede_id: 1, nombre: "Bocagrande", detalle: "Cra 2 Calle 4", whatsapp: "573226768027", orden: 1, activo: true, mensaje: "Hola!", etiqueta_enlace: "Bocagrande", en_enlaces: true },
+  { id: "ctg-bocagrande", sede_id: 3, nombre: "Bocagrande", detalle: "Cra 2 Calle 4", whatsapp: "573226768027", orden: 1, activo: true, mensaje: "Hola!", etiqueta_enlace: "Bocagrande", en_enlaces: true },
 ];
 const pedido = (id, codigo, estado, dias, total, nombre) => ({
   id, codigo, estado, total, subtotal: total - 6000, domicilio: 6000, sede_id: 1, punto_id: "ctg-terminal-castellana", barrio: "Crespo",
@@ -44,11 +44,18 @@ const tablas = {
   ],
   productos,
   sedes_publicas: [
-    { id: 1, nombre: "Cartagena", ciudad: "Cartagena", direccion: "", whatsapp: "573013416503", activa: true },
+    { id: 1, nombre: "Cartagena · Terminal y Castellana", ciudad: "Cartagena", direccion: "", whatsapp: "573013416503", activa: true },
+    { id: 3, nombre: "Cartagena · Bocagrande", ciudad: "Cartagena", direccion: "", whatsapp: "573226768027", activa: true },
     { id: 2, nombre: "Barranquilla", ciudad: "Barranquilla", direccion: "", whatsapp: "573000000000", activa: true },
   ],
   puntos_pedido: puntos,
-  barrios_publicos: [{ id: "b1", sede_id: 1, nombre: "Crespo", precio: null, activo: true }],
+  barrios_publicos: [
+    { id: "b1", sede_id: 1, nombre: "Crespo", precio: 6000, activo: true },
+    { id: "b2", sede_id: 1, nombre: "Manga", precio: 5000, activo: true },
+    { id: "b3", sede_id: 1, nombre: "El Bosque", precio: null, activo: true },
+    { id: "b4", sede_id: 1, nombre: "Zaragocilla", precio: null, activo: false },
+    { id: "b5", sede_id: 3, nombre: "Castillogrande", precio: 4000, activo: true },
+  ],
   promos: [],
   config_publica: [{ id: 1, ajustes }],
   sede_disponibilidad: [{ sede_id: 1 }],
@@ -58,6 +65,8 @@ const rpc = {
   admin_listar_pedidos: { ok: true, pedidos: [pedido(1, "CAR-04821", "pendiente", 0.05, 42000, "María López"), pedido(2, "CAR-11930", "confirmado", 0.2, 28000, "Carlos Pérez")] },
   admin_listar_promos: { ok: true, promos: [] },
   admin_listar_barrios: { ok: true, barrios: tablas.barrios_publicos },
+  login_sede: { ok: true, id: 1, nombre: "Cartagena · Terminal y Castellana", ciudad: "Cartagena" },
+  sede_listar_barrios: { ok: true, barrios: tablas.barrios_publicos.filter((b) => b.sede_id === 1) },
 };
 
 async function contexto(navegador, ancho, alto, movil) {
@@ -97,7 +106,7 @@ for (const [tag, ancho, alto, movil] of tamanos) {
     await espera(p, 2000);
     await p.getByRole("button", { name: "Cartagena" }).click({ timeout: 3000 }).catch(() => {});
     await espera(p);
-    await p.getByRole("button", { name: /Terminal · Castellana/ }).first().click({ timeout: 3000 }).catch(() => {});
+    await p.getByRole("button", { name: /Terminal y Castellana|Terminal · Castellana/ }).first().click({ timeout: 3000 }).catch(() => {});
     await espera(p);
   });
   await paso("2-formulario", async () => {
@@ -131,6 +140,22 @@ for (const [tag, ancho, alto, movil] of tamanos) {
       await espera(p, 600);
     });
   }
+  await paso("10-admin-domicilios", async () => {
+    await p.getByRole("button", { name: "Domicilios", exact: true }).first().click({ timeout: 5000 });
+    await espera(p, 900);
+    await p.evaluate(() => window.scrollTo(0, 380));
+    await espera(p, 300);
+  });
+  await paso("11-sede-domicilios", async () => {
+    await p.goto(BASE_URL + "/sede");
+    await espera(p, 1500);
+    await p.getByRole("button", { name: /Terminal y Castellana/ }).first().click({ timeout: 3000 }).catch(() => {});
+    await p.locator("input[type=password]").fill("Prueba123").catch(() => {});
+    await p.keyboard.press("Enter");
+    await espera(p, 1500);
+    await p.getByRole("button", { name: "Domicilios", exact: true }).first().click({ timeout: 5000 });
+    await espera(p, 900);
+  });
   await ctx.close();
 }
 await navegador.close();

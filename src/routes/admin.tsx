@@ -71,6 +71,7 @@ import {
 import { colorCategoria, FotoProducto } from "@/components/foto-producto";
 import { subirFoto } from "@/lib/fotos";
 import { ListaPedidos } from "@/components/lista-pedidos";
+import { EditorDomicilios } from "@/components/domicilios";
 import { supabase, SUPABASE_URL } from "@/lib/supabase";
 import { Resumen } from "@/components/resumen";
 import { Clientes } from "@/components/clientes";
@@ -1081,200 +1082,15 @@ function EditorPromo({
 
 /* ── Domicilios por barrio ──────────────────────────────────────────────── */
 
-function PestanaDomicilios({ datos, clave, ejecutar }: PropsPestana) {
-  const [original, setOriginal] = useState<Barrio[] | null>(null);
-  const [barrios, setBarrios] = useState<Barrio[]>([]);
-  const [sedeId, setSedeId] = useState<number>(datos.sedes[0]?.id ?? 0);
-  const [buscar, setBuscar] = useState("");
-  const [nuevo, setNuevo] = useState("");
-  const [precioMasivo, setPrecioMasivo] = useState("");
-  const [pegar, setPegar] = useState("");
-  const [verPegar, setVerPegar] = useState(false);
-  const [error, setError] = useState("");
-  const [guardando, setGuardando] = useState(false);
-
-  const cargar = async () => {
-    const r = await listarBarriosAdmin(clave);
-    if (!r.ok) return setError(r.error ?? "No se pudieron cargar los barrios");
-    const lista = ((r as { barrios?: Barrio[] }).barrios ?? []).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
-    setOriginal(lista);
-    setBarrios(lista);
-  };
-  useEffect(() => {
-    cargar();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const deCiudad = barrios.filter((b) => b.sede_id === sedeId);
-  const q = buscar.trim().toLowerCase();
-  const visibles = deCiudad.filter((b) => !q || b.nombre.toLowerCase().includes(q));
-  const sinPrecio = deCiudad.filter((b) => b.activo && b.precio === null).length;
-  const cambiados = barrios.filter((b) => JSON.stringify(b) !== JSON.stringify(original?.find((o) => o.id === b.id)));
-  const poner = (id: string, c: Partial<Barrio>) => setBarrios((l) => l.map((b) => (b.id === id ? { ...b, ...c } : b)));
-  const prefijo = (datos.sedes.find((s) => s.id === sedeId)?.ciudad ?? "bar").slice(0, 3).toLowerCase();
-  const agregar = (nombre: string, precio: number | null) => {
-    const id = `${prefijo}-${slug(nombre)}`;
-    setBarrios((l) =>
-      l.some((b) => b.id === id)
-        ? l.map((b) => (b.id === id ? { ...b, precio: precio ?? b.precio, activo: true } : b))
-        : [...l, { id, sede_id: sedeId, nombre, precio, activo: true }].sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
-    );
-  };
-
+function PestanaDomicilios({ datos, clave }: PropsPestana) {
   return (
-    <div className="space-y-4">
-      <Tarjeta>
-        <p className="text-sm text-muted-foreground">
-          El cliente elige su barrio al pedir y ve el valor del domicilio. Barrio sin precio = "por confirmar" (igual
-          puede pedir). Oculta los barrios a los que no llegan.
-        </p>
-      </Tarjeta>
-      <div className="grid grid-cols-2 gap-1 bg-card border border-border rounded-xl p-1">
-        {datos.sedes.map((s) => (
-          <button
-            key={s.id}
-            onClick={() => setSedeId(s.id)}
-            aria-pressed={sedeId === s.id}
-            className={`h-10 rounded-lg font-semibold ${sedeId === s.id ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
-          >
-            {etiquetaSede(s)}
-          </button>
-        ))}
-      </div>
-      {error && <p role="alert" className="rounded-xl bg-destructive/10 text-destructive text-sm px-4 py-3">{error}</p>}
-
-      <Tarjeta titulo="Precio rápido" icono={<Bike className="h-4 w-4" />}>
-        <p className="text-xs text-muted-foreground">
-          {sinPrecio ? `${sinPrecio} barrios activos sin precio.` : "Todos los barrios activos tienen precio."} Pon un valor y
-          aplícalo a todos los que no tienen precio; luego ajusta los que cuesten distinto.
-        </p>
-        <div className="flex gap-2">
-          <input
-            className={INPUT}
-            inputMode="numeric"
-            placeholder="Ej: 5.000"
-            value={precioMasivo ? Number(precioMasivo).toLocaleString("es-CO") : ""}
-            onChange={(e) => setPrecioMasivo(e.target.value.replace(/\D/g, ""))}
-          />
-          <button
-            type="button"
-            disabled={!precioMasivo || !sinPrecio}
-            onClick={() => setBarrios((l) => l.map((b) => (b.sede_id === sedeId && b.activo && b.precio === null ? { ...b, precio: Number(precioMasivo) } : b)))}
-            className="shrink-0 h-11 rounded-xl bg-primary text-primary-foreground font-bold px-4 disabled:opacity-40"
-          >
-            Aplicar
-          </button>
-        </div>
-      </Tarjeta>
-
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder={`Buscar entre ${deCiudad.length} barrios`} className={`${INPUT} pl-9 bg-card`} />
-      </div>
-
-      {original === null && !error ? (
-        <div className="flex justify-center py-10 text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin" /></div>
-      ) : (
-        <ul className="bg-card border border-border rounded-2xl shadow-card divide-y divide-border overflow-hidden">
-          {visibles.map((b) => (
-            <li key={b.id} className={`flex items-center gap-2 px-3 py-2 ${b.activo ? "" : "bg-muted/60"}`}>
-              <span className={`flex-1 min-w-0 truncate font-medium ${b.activo ? "" : "text-muted-foreground line-through"}`}>{b.nombre}</span>
-              <span className="relative w-28 shrink-0">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">$</span>
-                <input
-                  inputMode="numeric"
-                  aria-label={`Domicilio a ${b.nombre}`}
-                  placeholder="Por confirmar"
-                  disabled={!b.activo}
-                  value={b.precio === null ? "" : b.precio.toLocaleString("es-CO")}
-                  onChange={(e) => {
-                    const v = e.target.value.replace(/\D/g, "");
-                    poner(b.id, { precio: v ? Number(v) : null });
-                  }}
-                  className="w-full h-9 rounded-lg border-2 border-border bg-background pl-6 pr-2 text-sm outline-none focus:border-primary placeholder:text-xs"
-                />
-              </span>
-              <button
-                type="button"
-                onClick={() => poner(b.id, { activo: !b.activo })}
-                className="shrink-0 h-9 px-2 rounded-lg text-xs font-semibold hover:bg-muted"
-              >
-                {b.activo ? "Ocultar" : "Mostrar"}
-              </button>
-              <button
-                type="button"
-                aria-label={`Borrar ${b.nombre}`}
-                onClick={async () => {
-                  if (original?.some((o) => o.id === b.id)) await ejecutar(borrarBarrio(clave, b.id), `${b.nombre} borrado`);
-                  setBarrios((l) => l.filter((x) => x.id !== b.id));
-                  setOriginal((l) => (l ?? []).filter((x) => x.id !== b.id));
-                }}
-                className="shrink-0 p-1.5 text-destructive"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </li>
-          ))}
-          {visibles.length === 0 && <li className="p-6 text-center text-sm text-muted-foreground">No hay barrios con ese nombre.</li>}
-        </ul>
-      )}
-
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (nuevo.trim()) agregar(nuevo.trim(), null);
-          setNuevo("");
-        }}
-        className="flex gap-2"
-      >
-        <input className={`${INPUT} bg-card`} value={nuevo} onChange={(e) => setNuevo(e.target.value)} placeholder="Agregar barrio" />
-        <button type="submit" disabled={!nuevo.trim()} className="shrink-0 h-11 rounded-xl bg-[#D9731B] text-white font-bold px-4 disabled:opacity-40">Agregar</button>
-      </form>
-
-      <button type="button" onClick={() => setVerPegar((v) => !v)} className="text-sm font-semibold text-primary">
-        {verPegar ? "Ocultar" : "¿Tienes la lista en Excel o WhatsApp? Pégala aquí"}
-      </button>
-      {verPegar && (
-        <Tarjeta>
-          <p className="text-xs text-muted-foreground">Un barrio por línea, con o sin precio: "Manga, 5000" o "Manga 5.000". Si ya existe, se actualiza su precio.</p>
-          <textarea className={`${INPUT} h-auto py-2`} rows={5} value={pegar} onChange={(e) => setPegar(e.target.value)} placeholder={"Manga, 5000\nCrespo, 6000\nBocagrande"} />
-          <button
-            type="button"
-            disabled={!pegar.trim()}
-            onClick={() => {
-              for (const linea of pegar.split("\n")) {
-                const m = linea.trim().match(/^(.*?)[\s,;:\t-]*\$?\s*([\d.]+)?$/);
-                const nombre = (m?.[1] ?? linea).trim().replace(/[,;:\t-]+$/, "").trim();
-                const precio = m?.[2] ? Number(m[2].replace(/\./g, "")) : null;
-                if (nombre) agregar(nombre, precio);
-              }
-              setPegar("");
-              setVerPegar(false);
-            }}
-            className="w-full h-11 rounded-xl bg-primary text-primary-foreground font-bold disabled:opacity-40"
-          >
-            Agregar a {datos.sedes.find((s) => s.id === sedeId)?.ciudad}
-          </button>
-        </Tarjeta>
-      )}
-
-      <div className="sticky bottom-[4.5rem] z-10">
-        <button
-          type="button"
-          disabled={guardando || cambiados.length === 0}
-          onClick={async () => {
-            setGuardando(true);
-            const ok = await ejecutar(guardarBarrios(clave, cambiados), `${cambiados.length} barrios guardados`);
-            setGuardando(false);
-            if (ok) cargar();
-          }}
-          className="w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold shadow-card disabled:opacity-40 flex items-center justify-center gap-2"
-        >
-          {guardando && <Loader2 className="h-5 w-5 animate-spin" />}
-          {cambiados.length ? `Guardar ${cambiados.length} cambios` : "Sin cambios"}
-        </button>
-      </div>
-    </div>
+    <EditorDomicilios
+      sedes={datos.sedes}
+      cargar={() => listarBarriosAdmin(clave)}
+      guardar={(l) => guardarBarrios(clave, l)}
+      borrar={(id) => borrarBarrio(clave, id)}
+      abajo="bottom-[4.5rem]"
+    />
   );
 }
 
@@ -2269,7 +2085,7 @@ function PestanaAjustes({ datos, clave, ejecutar }: PropsPestana) {
     const r = await reiniciarAgotados(clave, sedeId);
     const ok = await ejecutar(
       Promise.resolve(r.ok ? r : { ok: false, error: /does not exist|could not find/i.test(r.error ?? "") ? "Falta ejecutar sql/013_reiniciar_agotados.sql en Supabase" : r.error }),
-      `Todo disponible de nuevo en ${datos.sedes.find((x) => x.id === sedeId)?.ciudad ?? "la sede"}`,
+      `Todo disponible de nuevo en ${(() => { const x = datos.sedes.find((y) => y.id === sedeId); return x ? etiquetaSede(x) : "la sede"; })()}`,
     );
     setReiniciando(false);
     setConfirmarReinicio(null);
@@ -2449,7 +2265,7 @@ function PestanaAjustes({ datos, clave, ejecutar }: PropsPestana) {
                         {agotados === null ? "–" : n}
                       </span>
                       <span className="flex-1 min-w-0">
-                        <span className="block font-semibold truncate">{sede.ciudad}</span>
+                        <span className="block font-semibold truncate">{etiquetaSede(sede)}</span>
                         <span className={`block text-xs ${n ? "text-[#7A5200]" : "text-[#14652F]"}`}>
                           {agotados === null
                             ? "No se pudo consultar ahora"
@@ -2466,7 +2282,7 @@ function PestanaAjustes({ datos, clave, ejecutar }: PropsPestana) {
                     </div>
                     {confirmando && (
                       <div role="alert" className="mt-2 flex flex-wrap items-center gap-2">
-                        <span className="flex-1 min-w-[10rem] text-sm font-semibold">¿Poner todo disponible en {sede.ciudad}?</span>
+                        <span className="flex-1 min-w-[10rem] text-sm font-semibold">¿Poner todo disponible en {etiquetaSede(sede)}?</span>
                         <button type="button" onClick={() => setConfirmarReinicio(null)} className="h-10 px-3 rounded-xl border-2 border-border bg-card font-semibold text-muted-foreground">
                           No
                         </button>

@@ -16,7 +16,8 @@ type RpcResult = { ok: boolean; error?: string; id?: number; nombre?: string; ci
 // Último recurso si Supabase no responde y el navegador nunca cargó los datos.
 // Normalmente se usa la última copia buena (ver cargarConRespaldo); los ids coinciden con la base de datos.
 export const SEDES_RESPALDO: Sede[] = [
-  { id: 1, nombre: "Cartagena", ciudad: "Cartagena", direccion: "Terminal · Castellana · Bocagrande", whatsapp: "573013416503", activa: true },
+  { id: 1, nombre: "Cartagena · Terminal y Castellana", ciudad: "Cartagena", direccion: "Terminal de transporte y Castellana", whatsapp: "573013416503", activa: true },
+  { id: 3, nombre: "Cartagena · Bocagrande", ciudad: "Cartagena", direccion: "Bocagrande, Cra 2 Calle 4", whatsapp: "573226768027", activa: true },
   { id: 4, nombre: "Barranquilla", ciudad: "Barranquilla", direccion: "Centro, Calle 38 No 38-10", whatsapp: "573106107552", activa: true },
 ];
 
@@ -59,7 +60,7 @@ export async function cargarConRespaldo<T>(
 
 export function listarSedes(): Promise<Sede[]> {
   return cargarConRespaldo(
-    "bunuelos_sedes_v1",
+    "bunuelos_sedes_v2",
     supabase.from("sedes_publicas").select("*").eq("activa", true).order("id"),
     SEDES_RESPALDO,
   );
@@ -132,13 +133,13 @@ export type PuntoPedido = {
 
 export const PUNTOS_RESPALDO: PuntoPedido[] = [
   { id: "ctg-terminal-castellana", sede_id: 1, nombre: "Terminal · Castellana", detalle: "Terminal de transporte y Castellana", whatsapp: "573013416503", orden: 0, mensaje: "Hola! Quiero ordenar", etiqueta_enlace: "Terminal - Castellana Cartagena", en_enlaces: true },
-  { id: "ctg-bocagrande", sede_id: 1, nombre: "Bocagrande", detalle: "Bocagrande, Cra 2 Calle 4", whatsapp: "573226768027", orden: 1, mensaje: "Hola! Estoy interesad@ en:", etiqueta_enlace: "Bocagrande", en_enlaces: true },
+  { id: "ctg-bocagrande", sede_id: 3, nombre: "Bocagrande", detalle: "Bocagrande, Cra 2 Calle 4", whatsapp: "573226768027", orden: 1, mensaje: "Hola! Estoy interesad@ en:", etiqueta_enlace: "Bocagrande", en_enlaces: true },
   { id: "baq-centro", sede_id: 4, nombre: "Centro", detalle: "Centro, Calle 38 No 38-10", whatsapp: "573106107552", orden: 0, mensaje: "Hola! Quisiera ordenar:", etiqueta_enlace: "Barranquilla", en_enlaces: true },
 ];
 
 export async function listarPuntos(): Promise<PuntoPedido[]> {
   const lista = await cargarConRespaldo<PuntoPedido>(
-    "bunuelos_puntos_v1",
+    "bunuelos_puntos_v2",
     supabase.from("puntos_pedido").select("*").order("orden"),
     PUNTOS_RESPALDO,
   );
