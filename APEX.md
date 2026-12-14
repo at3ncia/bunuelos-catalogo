@@ -159,3 +159,9 @@ bloquee el número por reportes).
 - **Bold**: link de pago por pedido que se confirma solo.
 
 Hasta entonces todo funciona con transferencia + pantallazo y efectivo, confirmando en /sede.
+
+## Conexión de vuelta web → APEX (14 dic 2026)
+
+- `sql/018_aviso_apex.sql`: al pasar un pedido a confirmado/cancelado, Postgres (pg_net) hace POST a `sedes.apex_webhook` con `{codigo, estado, telefono, total, sede}`. Si falla, la confirmación sigue igual.
+- Automatizaciones "🛵 Pedido confirmado o cancelado en la web": Cartagena 2217 (trigger 2279) y Barranquilla 2218 (trigger 2280), activas. Buscan el contacto por teléfono → su chat de WhatsApp → confirmado: columna 🛵 + mensaje al cliente; cancelado: 🙋 Ayuda humana, no leído, IA fuera.
+- Las URLs de webhook son secretas: solo en la base (`sedes.apex_webhook`), nunca en el repo. Para rotarlas: APEX → automatización → Start → Replace URL y volver a guardarla en la sede.

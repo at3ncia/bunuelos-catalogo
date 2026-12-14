@@ -71,6 +71,7 @@ Ejecutar en **SQL Editor → Run**, en este orden, una sola vez cada uno:
 16. `sql/015_clientes_metricas.sql` — Clientes, Resumen (métricas), autorización de promociones y base para ventas de la IA
 17. `sql/016_api_ia.sql` — API para la IA de WhatsApp (menú por punto, domicilio, registrar pedidos) y su clave en /admin → Claves
 18. `sql/017_cartagena_dos_sedes.sql` — Cartagena en dos sedes (Terminal y Castellana · Bocagrande), cada una con su contraseña, agotados, pedidos y barrios; las sedes cambian el precio del domicilio en /sede → Domicilios. Después: poner la contraseña de Bocagrande en /admin → Claves → Restablecer la clave de una sede
+19. `sql/018_aviso_apex.sql` — cuando la sede confirma o cancela un pedido en la web, APEX mueve el chat (🛵 o 🙋) y al confirmar le escribe al cliente. Después: pegar el fragmento con las URLs de webhook de APEX (son secretas, no van en el repositorio) que pone `sedes.apex_webhook`
 
 Después del paso 8, define la contraseña del dueño (una sola vez; luego se cambia desde `/admin`):
 
