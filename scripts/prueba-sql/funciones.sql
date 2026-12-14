@@ -139,3 +139,18 @@ begin
   assert (select sede_id = t and nombre <> 'X' from barrios where id = otro), '017: no debe tocar otra sede';
   raise notice '✓ 017 OK';
 end $$;
+
+-- 018: aviso a APEX nunca bloquea la confirmación
+do $$
+declare s int; c text;
+begin
+  select id into s from sedes where activa limit 1;
+  update sedes set apex_webhook = 'https://ejemplo.invalid/x' where id = s;
+  c := 'T018' || floor(random()*1e6)::text;
+  insert into pedidos (codigo, sede_id, items, subtotal, total, telefono)
+    values (c, s, '[]', 1000, 1000, '3001231234');
+  update pedidos set estado = 'confirmado' where codigo = c;
+  assert (select estado from pedidos where codigo = c) = 'confirmado', '018: confirma aunque no haya pg_net';
+  update sedes set apex_webhook = null where id = s;
+  raise notice '✓ 018 OK';
+end $$;
